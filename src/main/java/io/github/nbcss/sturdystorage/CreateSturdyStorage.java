@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.simibubi.create.AllCreativeModeTabs;
 import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.api.packager.unpacking.UnpackingHandler;
+import io.github.nbcss.sturdystorage.compat.thresholdswitch.SetVaultThresholdModePayload;
 import io.github.nbcss.sturdystorage.content.vault.SturdyVaultBlockEntity;
 import io.github.nbcss.sturdystorage.content.vault.SturdyVaultUnpackingHandler;
 import io.github.nbcss.sturdystorage.content.vault.VaultCapacity;
@@ -20,6 +21,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.slf4j.Logger;
 
 @Mod(CreateSturdyStorage.MODID)
@@ -37,6 +39,9 @@ public class CreateSturdyStorage {
         modEventBus.addListener(CreateSturdyStorage::registerCapabilities);
         modEventBus.addListener(CreateSturdyStorage::commonSetup);
         modEventBus.addListener(RegisterDataMapTypesEvent.class, event -> event.register(VaultCapacity.DATA_MAP));
+        modEventBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("1")
+                .playToServer(SetVaultThresholdModePayload.TYPE, SetVaultThresholdModePayload.STREAM_CODEC,
+                        SetVaultThresholdModePayload::handle));
         NeoForge.EVENT_BUS.addListener(VaultCapacity::onDataMapsUpdated);
     }
 

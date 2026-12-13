@@ -99,8 +99,28 @@ public final class SturdyStorage {
     }
 
     public int comparatorSignal() {
-        double fill = Math.max(fraction(byType.size(), typeCapacity), fraction(usedUnits, unitCapacity));
+        double fill = fillFraction(byType.size(), usedUnits);
         return fill <= 0 ? 0 : (int) Math.floor(fill * 14) + 1;
+    }
+
+    /** How full the given amounts would make this storage (0–1): the fuller of the type and unit limits. */
+    public double fillFraction(long types, long units) {
+        return Math.max(fraction(types, typeCapacity), fraction(units, unitCapacity));
+    }
+
+    /** Visits every stored type with its stack (shared: read only) and the units it takes up. */
+    public void forEachType(TypeVisitor visitor) {
+        for (int i = 0; i < slotCount; i++) {
+            Entry entry = slots[i];
+            if (entry != null) {
+                visitor.visit(entry.stack, (long) entry.stack.getCount() * entry.unitsPerItem);
+            }
+        }
+    }
+
+    @FunctionalInterface
+    public interface TypeVisitor {
+        void visit(ItemStack stack, long units);
     }
 
     private static double fraction(long used, long capacity) {

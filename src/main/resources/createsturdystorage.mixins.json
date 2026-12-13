@@ -4,9 +4,12 @@
   "package": "io.github.nbcss.sturdystorage.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ItemCountDisplaySourceMixin"
+    "ItemCountDisplaySourceMixin",
+    "ThresholdSwitchBlockEntityMixin"
   ],
-  "client": [],
+  "client": [
+    "ThresholdSwitchScreenMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

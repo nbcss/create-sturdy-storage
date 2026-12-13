@@ -1,3 +1,12 @@
 {
-  "block.createsturdystorage.sturdy_vault": "Sturdy Vault"
+  "block.createsturdystorage.sturdy_vault": "Sturdy Vault",
+  "createsturdystorage.threshold_switch.measure": "Vault Measure",
+  "createsturdystorage.threshold_switch.mode.type": "Item Types",
+  "createsturdystorage.threshold_switch.mode.unit": "Units",
+  "createsturdystorage.threshold_switch.mode.stack_unit": "Stacks of Units",
+  "createsturdystorage.threshold_switch.mode.capacity_percentage": "Capacity %",
+  "createsturdystorage.threshold_switch.suffix.type": "Types",
+  "createsturdystorage.threshold_switch.suffix.unit": "Units",
+  "createsturdystorage.threshold_switch.suffix.stack_unit": "Stacks",
+  "createsturdystorage.threshold_switch.suffix.capacity_percentage": "%"
 }
