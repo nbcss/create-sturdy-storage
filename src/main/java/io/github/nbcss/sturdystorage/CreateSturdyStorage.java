@@ -1,5 +1,6 @@
 package io.github.nbcss.sturdystorage;
 
+import io.github.nbcss.sturdystorage.content.vault.upgrade.VaultUpgradeEvents;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.AllCreativeModeTabs;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
@@ -46,6 +47,7 @@ public class CreateSturdyStorage {
                 .playToServer(SetStorageThresholdModePayload.TYPE, SetStorageThresholdModePayload.STREAM_CODEC,
                         SetStorageThresholdModePayload::handle));
         NeoForge.EVENT_BUS.addListener(VaultCapacity::onDataMapsUpdated);
+        NeoForge.EVENT_BUS.addListener(VaultUpgradeEvents::onRightClickBlock);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {

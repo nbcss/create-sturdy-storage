@@ -293,6 +293,57 @@ public class TypedItemVaultBlockEntity extends SmartBlockEntity implements IMult
         return positions;
     }
 
+    /**
+     * Turns freshly placed vault blocks into one structure of exactly this shape, without Create's connectivity
+     * search, and fills it with {@code contents} (which the caller has checked fit). Used by in-world upgrades: the
+     * blocks must have been placed with {@link Block#UPDATE_MOVE_BY_PISTON} so they didn't form on their own.
+     *
+     * @return false if a part isn't a vault block entity; nothing is filled then.
+     */
+    public static boolean formExactStructure(Level level, BlockPos controllerPos, int width, int length,
+                                             List<BlockPos> parts, List<ItemStack> contents) {
+        if (!(level.getBlockEntity(controllerPos) instanceof TypedItemVaultBlockEntity controllerBE)) {
+            return false;
+        }
+        List<TypedItemVaultBlockEntity> others = new ArrayList<>(parts.size());
+        for (BlockPos part : parts) {
+            if (part.equals(controllerPos)) {
+                continue;
+            }
+            if (!(level.getBlockEntity(part) instanceof TypedItemVaultBlockEntity partBE)) {
+                return false;
+            }
+            others.add(partBE);
+        }
+        for (TypedItemVaultBlockEntity partBE : others) {
+            partBE.updateConnectivity = false;
+            partBE.lastKnownPos = partBE.worldPosition;
+            partBE.controller = controllerPos; // set directly: setController would move contents around
+            partBE.invalidateCapabilities();
+            partBE.setChanged();
+            partBE.sendData();
+        }
+        controllerBE.updateConnectivity = false;
+        controllerBE.lastKnownPos = controllerPos;
+        controllerBE.controller = null;
+        controllerBE.width = width;
+        controllerBE.length = length;
+        controllerBE.notifyMultiUpdated(); // LARGE, capacity, capabilities
+        controllerBE.getOrCreateStorage().addAllUncapped(contents);
+        controllerBE.sendData();
+        return true;
+    }
+
+    /** Client side, controller only: stored types from the last synced summary. */
+    public long getSyncedTypeCount() {
+        return clientTypes;
+    }
+
+    /** Client side, controller only: used units from the last synced summary. */
+    public long getSyncedUsedUnits() {
+        return clientUnits;
+    }
+
     /** Identifies the whole structure, so packagers on different parts count as one inventory. */
     @Nullable
     public InventoryIdentifier getInventoryIdentifier() {

@@ -18,5 +18,8 @@
   "createsturdystorage.threshold_switch.suffix.capacity_percentage": "%",
   "createsturdystorage.gui.goggles.storage_info": "Storage Information:",
   "createsturdystorage.gui.goggles.type_capacity": "Type Capacity",
-  "createsturdystorage.gui.goggles.unit_capacity": "Unit Capacity"
+  "createsturdystorage.gui.goggles.unit_capacity": "Unit Capacity",
+  "createsturdystorage.vault_upgrade.can_upgrade": "Can Upgrade ✔",
+  "createsturdystorage.vault_upgrade.not_enough_items": "Not enough upgrade items",
+  "createsturdystorage.vault_upgrade.too_many_items": "Too many items in storage"
 }

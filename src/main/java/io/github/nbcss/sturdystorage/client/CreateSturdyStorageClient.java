@@ -1,5 +1,7 @@
 package io.github.nbcss.sturdystorage.client;
 
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.foundation.block.connected.CTModel;
 import io.github.nbcss.sturdystorage.CreateSturdyStorage;
@@ -28,6 +30,7 @@ public class CreateSturdyStorageClient {
                 .register(vault.getId(), model -> new CTModel(model, new TypedItemVaultCTBehaviour())));
 
         modEventBus.addListener(CreateSturdyStorageClient::registerBlockColors);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, VaultUpgradeClientHandler::onClientTick);
         modEventBus.addListener(CreateSturdyStorageClient::registerItemColors);
     }
 
