@@ -1,0 +1,39 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/nbcss/create-sturdy-storage/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="nbcss"
+displayURL="https://github.com/nbcss/create-sturdy-storage"
+description='''
+A multiblock vault built for Create's packager logistics: it stores items by type rather than by slot.
+'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="create"
+    type="required"
+    reason="The Sturdy Vault plugs into Create's packager, unpacking, threshold switch and multiblock code."
+    versionRange="[${create_min_version},6.1)"
+    ordering="AFTER"
+    side="BOTH"
