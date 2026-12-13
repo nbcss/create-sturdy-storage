@@ -56,6 +56,7 @@ public class SturdyVaultItem extends BlockItem {
             tag.remove("Size");
             tag.remove("Controller");
             tag.remove("LastKnownPos");
+            tag.remove(SturdyVaultBlockEntity.TAG_ITEMS); // a picked-block copy must not duplicate the contents
             BlockEntity.addEntityType(tag, ModBlockEntityTypes.STURDY_VAULT.get());
             stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
         }

@@ -1,6 +1,5 @@
 package io.github.nbcss.sturdystorage.content.vault;
 
-import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import io.github.nbcss.sturdystorage.registry.ModBlockEntityTypes;
@@ -91,21 +90,35 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
         }
         SturdyVaultBlockEntity vault = getBlockEntity(level, pos);
         IBE.onRemove(state, level, pos, newState);
-        if (vault != null) {
-            ConnectivityHandler.splitMulti(vault);
+        if (vault != null && !level.isClientSide()) {
+            // The rest of the structure keeps what it can hold; only the overflow drops here.
+            SturdyVaultBlockEntity.dissolveStructure(level, vault, pos, () -> {
+            });
         }
     }
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        if (getRotatedBlockState(state, context.getClickedFace()).getValue(AXIS) != state.getValue(AXIS)) {
-            if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof SturdyVaultBlockEntity vault) {
-                ConnectivityHandler.splitMulti(vault);
-                vault.removeController(true);
-            }
-            state = state.setValue(LARGE, false);
+        BlockState rotated = getRotatedBlockState(state, context.getClickedFace()).setValue(LARGE, false);
+        if (rotated.getValue(AXIS) == state.getValue(AXIS)) {
+            return InteractionResult.PASS;
         }
-        return IWrenchable.super.onWrenched(state, context);
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        // The turned block leaves its structure; the contents go back into whatever re-forms around it.
+        if (level.getBlockEntity(pos) instanceof SturdyVaultBlockEntity vault) {
+            SturdyVaultBlockEntity.dissolveStructure(level, vault, pos, () -> {
+                vault.removeController(true);
+                level.setBlock(pos, updateAfterWrenched(rotated, context), Block.UPDATE_ALL);
+            });
+        } else {
+            level.setBlock(pos, updateAfterWrenched(rotated, context), Block.UPDATE_ALL);
+        }
+        IWrenchable.playRotateSound(level, pos);
+        return InteractionResult.SUCCESS;
     }
 
     public static boolean isVault(BlockState state) {

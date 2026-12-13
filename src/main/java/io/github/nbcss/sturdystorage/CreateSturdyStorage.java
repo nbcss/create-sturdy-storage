@@ -2,6 +2,10 @@ package io.github.nbcss.sturdystorage;
 
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.AllCreativeModeTabs;
+import com.simibubi.create.api.packager.InventoryIdentifier;
+import com.simibubi.create.api.packager.unpacking.UnpackingHandler;
+import io.github.nbcss.sturdystorage.content.vault.SturdyVaultBlockEntity;
+import io.github.nbcss.sturdystorage.content.vault.SturdyVaultUnpackingHandler;
 import io.github.nbcss.sturdystorage.registry.ModBlockEntityTypes;
 import io.github.nbcss.sturdystorage.registry.ModBlocks;
 import io.github.nbcss.sturdystorage.registry.ModItems;
@@ -9,6 +13,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
 
@@ -24,6 +31,23 @@ public class CreateSturdyStorage {
         ModBlockEntityTypes.REGISTER.register(modEventBus);
 
         modEventBus.addListener(CreateSturdyStorage::addCreativeTabContents);
+        modEventBus.addListener(CreateSturdyStorage::registerCapabilities);
+        modEventBus.addListener(CreateSturdyStorage::commonSetup);
+    }
+
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntityTypes.STURDY_VAULT.get(),
+                (vault, side) -> vault.getItemHandler());
+    }
+
+    private static void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            UnpackingHandler.REGISTRY.register(ModBlocks.STURDY_VAULT.get(), SturdyVaultUnpackingHandler.INSTANCE);
+            InventoryIdentifier.REGISTRY.register(ModBlocks.STURDY_VAULT.get(), (level, state, face) ->
+                    level.getBlockEntity(face.getPos()) instanceof SturdyVaultBlockEntity vault
+                            ? vault.getInventoryIdentifier()
+                            : null);
+        });
     }
 
     private static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {

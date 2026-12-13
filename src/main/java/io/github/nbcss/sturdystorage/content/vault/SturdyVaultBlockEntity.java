@@ -1,24 +1,38 @@
 package io.github.nbcss.sturdystorage.content.vault;
 
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
+import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import io.github.nbcss.sturdystorage.content.vault.storage.SturdyStorage;
+import io.github.nbcss.sturdystorage.content.vault.storage.SturdyVaultInventory;
 import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
-public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer {
+public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer.Inventory, Clearable {
 
     public static final int MAX_WIDTH = 3;
 
@@ -27,12 +41,19 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     private static final String TAG_CONTROLLER = "Controller";
     private static final String TAG_WIDTH = "Size";
     private static final String TAG_LENGTH = "Length";
+    static final String TAG_ITEMS = "Items";
 
     protected BlockPos controller;
     protected BlockPos lastKnownPos;
     protected boolean updateConnectivity;
     protected int width = 1;
     protected int length = 1;
+
+    /** Controller only, server side: the structure's contents. Created on first use. */
+    @Nullable
+    private SturdyStorage storage;
+    @Nullable
+    private SturdyVaultInventory inventory;
 
     public SturdyVaultBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -64,6 +85,193 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         }
         if (updateConnectivity) {
             updateConnectivity();
+        }
+    }
+
+    // ---- storage ----
+
+    /** The structure's item handler, exposed through the capability on every part; null on the client. */
+    @Nullable
+    public IItemHandler getItemHandler() {
+        SturdyVaultBlockEntity controllerBE = getLoadedServerController();
+        if (controllerBE == null) {
+            return null;
+        }
+        controllerBE.getOrCreateStorage();
+        return controllerBE.inventory;
+    }
+
+    /** The structure's storage, looked up through the controller; null on the client or if it isn't loaded. */
+    @Nullable
+    public SturdyStorage getStructureStorage() {
+        SturdyVaultBlockEntity controllerBE = getLoadedServerController();
+        return controllerBE == null ? null : controllerBE.getOrCreateStorage();
+    }
+
+    @Nullable
+    private SturdyVaultBlockEntity getLoadedServerController() {
+        if (level == null || level.isClientSide()) {
+            return null;
+        }
+        return getControllerBE();
+    }
+
+    private SturdyStorage getOrCreateStorage() {
+        if (storage == null) {
+            storage = new SturdyStorage(getBlockCount());
+            inventory = new SturdyVaultInventory(storage);
+            storage.setChangeListener(this::onStorageChanged);
+        }
+        return storage;
+    }
+
+    private void onStorageChanged() {
+        if (inventory != null) {
+            inventory.incrementVersion();
+        }
+        if (level != null) {
+            // Marks the chunk for saving without the comparator updates setChanged() would send on every change.
+            level.blockEntityChanged(worldPosition);
+        }
+    }
+
+    private void updateCapacity() {
+        if (storage != null) {
+            storage.setCapacity(getBlockCount());
+            if (inventory != null) {
+                inventory.incrementVersion(); // slot limits changed
+            }
+        }
+    }
+
+    private int getBlockCount() {
+        return isController() ? width * width * length : 1;
+    }
+
+    private void discardStorage() {
+        if (storage != null) {
+            storage.invalidate();
+        }
+        storage = null;
+        inventory = null;
+    }
+
+    /** Hands this former controller's contents to the new controller and retires this storage. */
+    private void transferStorageTo(BlockPos newController) {
+        if (storage == null || level == null) {
+            return;
+        }
+        List<ItemStack> contents = storage.drain();
+        discardStorage();
+        if (contents.isEmpty()) {
+            return;
+        }
+        if (level.getBlockEntity(newController) instanceof SturdyVaultBlockEntity target) {
+            target.getOrCreateStorage().addAllUncapped(contents);
+        } else {
+            dropItems(level, worldPosition, contents);
+        }
+    }
+
+    @Override
+    public void clearContent() {
+        if (storage != null) {
+            storage.drain();
+        }
+    }
+
+    // ---- structure ----
+
+    /** Positions of every part of this controller's structure. */
+    public List<BlockPos> getPartPositions() {
+        List<BlockPos> positions = new ArrayList<>(width * width * length);
+        Axis axis = getMainConnectionAxis();
+        for (int l = 0; l < length; l++) {
+            for (int a = 0; a < width; a++) {
+                for (int b = 0; b < width; b++) {
+                    positions.add(switch (axis) {
+                        case X -> worldPosition.offset(l, a, b);
+                        case Y -> worldPosition.offset(a, l, b);
+                        case Z -> worldPosition.offset(a, b, l);
+                    });
+                }
+            }
+        }
+        return positions;
+    }
+
+    /** Identifies the whole structure, so packagers on different parts count as one inventory. */
+    @Nullable
+    public InventoryIdentifier getInventoryIdentifier() {
+        SturdyVaultBlockEntity controllerBE = getControllerBE();
+        if (controllerBE == null) {
+            return null;
+        }
+        List<BlockPos> parts = controllerBE.getPartPositions();
+        return new InventoryIdentifier.Bounds(BoundingBox.fromCorners(parts.getFirst(), parts.getLast()));
+    }
+
+    /**
+     * Takes a structure apart when one of its blocks is removed or turned: takes the contents out of the controller,
+     * splits the structure, lets the remaining blocks re-form at once, then puts the contents back into the resulting
+     * structures (in block order, up to their caps). Whatever doesn't fit drops at {@code dropPos}.
+     *
+     * @param beforeReform runs after the split and before re-forming (e.g. to turn the wrenched block)
+     */
+    static void dissolveStructure(Level level, SturdyVaultBlockEntity part, BlockPos dropPos, Runnable beforeReform) {
+        SturdyVaultBlockEntity controllerBE = part.getControllerBE();
+        List<BlockPos> positions = controllerBE != null ? controllerBE.getPartPositions() : List.of(part.getBlockPos());
+        List<ItemStack> contents = new ArrayList<>();
+        if (controllerBE != null && controllerBE.storage != null) {
+            contents.addAll(controllerBE.storage.drain());
+            if (controllerBE.isRemoved()) {
+                controllerBE.discardStorage();
+            }
+        }
+
+        ConnectivityHandler.splitMulti(part);
+        beforeReform.run();
+
+        BlockEntityType<?> type = part.getType();
+        for (BlockPos pos : positions) {
+            SturdyVaultBlockEntity remaining = ConnectivityHandler.partAt(type, level, pos);
+            if (remaining != null && remaining.isController() && remaining.updateConnectivity) {
+                remaining.updateConnectivity();
+            }
+        }
+        if (contents.isEmpty()) {
+            return;
+        }
+
+        Set<SturdyVaultBlockEntity> targets = new LinkedHashSet<>();
+        for (BlockPos pos : positions) {
+            SturdyVaultBlockEntity remaining = ConnectivityHandler.partAt(type, level, pos);
+            SturdyVaultBlockEntity target = remaining == null ? null : remaining.getControllerBE();
+            if (target != null && !target.isRemoved()) {
+                targets.add(target);
+            }
+        }
+        List<ItemStack> overflow = new ArrayList<>();
+        for (ItemStack stack : contents) {
+            for (SturdyVaultBlockEntity target : targets) {
+                if (stack.isEmpty()) {
+                    break;
+                }
+                stack.shrink(target.getOrCreateStorage().insert(stack, false));
+            }
+            if (!stack.isEmpty()) {
+                overflow.add(stack);
+            }
+        }
+        dropItems(level, dropPos, overflow);
+    }
+
+    /** Drops items as entities of at most one max stack each. */
+    static void dropItems(Level level, BlockPos pos, List<ItemStack> stacks) {
+        for (ItemStack stack : stacks) {
+            while (!stack.isEmpty()) {
+                Block.popResource(level, pos, stack.split(stack.getMaxStackSize()));
+            }
         }
     }
 
@@ -105,6 +313,10 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         if (controller.equals(this.controller)) {
             return;
         }
+        if (!controller.equals(worldPosition)) {
+            // Absorbed into another structure: its controller takes over the contents.
+            transferStorageTo(controller);
+        }
         this.controller = controller;
         invalidateCapabilities();
         setChanged();
@@ -120,6 +332,8 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         controller = null;
         width = 1;
         length = 1;
+        // A former controller keeps its contents, possibly overfull, until the structure re-forms.
+        updateCapacity();
 
         BlockState state = getBlockState();
         if (SturdyVaultBlock.isVault(state)) {
@@ -141,6 +355,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         if (level != null && SturdyVaultBlock.isVault(state)) {
             level.setBlock(worldPosition, state.setValue(SturdyVaultBlock.LARGE, width > 2), 6);
         }
+        updateCapacity();
         invalidateCapabilities();
         setChanged();
     }
@@ -181,6 +396,11 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         this.width = width;
     }
 
+    @Override
+    public boolean hasInventory() {
+        return true;
+    }
+
     // ---- NBT ----
 
     @Override
@@ -203,7 +423,14 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
                     prevWidth != width || prevLength != length)) {
                 level.setBlocksDirty(getBlockPos(), Blocks.AIR.defaultBlockState(), getBlockState());
             }
+            return;
         }
+
+        if (isController() && (storage != null || tag.contains(TAG_ITEMS, Tag.TAG_LIST))) {
+            // A missing list means empty (write() skips it), so a reload over existing contents clears them.
+            getOrCreateStorage().load(tag.getList(TAG_ITEMS, Tag.TAG_COMPOUND), registries);
+        }
+        updateCapacity();
     }
 
     @Override
@@ -219,6 +446,10 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
             tag.putInt(TAG_LENGTH, length);
         } else {
             tag.put(TAG_CONTROLLER, NbtUtils.writeBlockPos(controller));
+        }
+        // Contents are saved by the controller only and never sent to the client.
+        if (!clientPacket && isController() && storage != null && !storage.isEmpty()) {
+            tag.put(TAG_ITEMS, storage.save(registries));
         }
         super.write(tag, registries, clientPacket);
     }
