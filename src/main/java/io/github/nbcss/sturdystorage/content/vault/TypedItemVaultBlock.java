@@ -2,8 +2,6 @@ package io.github.nbcss.sturdystorage.content.vault;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
-import io.github.nbcss.sturdystorage.registry.ModBlockEntityTypes;
-import io.github.nbcss.sturdystorage.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -30,13 +28,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 
-public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVaultBlockEntity> {
+import java.util.function.Supplier;
+
+public class TypedItemVaultBlock extends Block implements IWrenchable, IBE<TypedItemVaultBlockEntity> {
 
     /** The structure's long axis; Y for a vertical (tower) vault. */
     public static final EnumProperty<Axis> AXIS = BlockStateProperties.AXIS;
     public static final BooleanProperty LARGE = BooleanProperty.create("large");
 
-    static final String SILENCE_SOUND_TAG = "SilenceSturdyVaultSound";
+    static final String SILENCE_SOUND_TAG = "SilenceTypedItemVaultSound";
     private static final SoundType SILENCED_METAL = new DeferredSoundType(0.1F, 1.5F,
             () -> SoundEvents.NETHERITE_BLOCK_BREAK,
             () -> SoundEvents.NETHERITE_BLOCK_STEP,
@@ -44,8 +44,12 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
             () -> SoundEvents.NETHERITE_BLOCK_HIT,
             () -> SoundEvents.NETHERITE_BLOCK_FALL);
 
-    public SturdyVaultBlock(Properties properties) {
+    private final Supplier<BlockEntityType<TypedItemVaultBlockEntity>> blockEntityType;
+
+    /** Each tier needs its own block entity type: Create only merges parts of the same type into one structure. */
+    public TypedItemVaultBlock(Properties properties, Supplier<BlockEntityType<TypedItemVaultBlockEntity>> blockEntityType) {
         super(properties);
+        this.blockEntityType = blockEntityType;
         registerDefaultState(defaultBlockState().setValue(AXIS, Axis.Z).setValue(LARGE, false));
     }
 
@@ -77,7 +81,7 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
         if (oldState.getBlock() == state.getBlock() || movedByPiston) {
             return;
         }
-        withBlockEntityDo(level, pos, SturdyVaultBlockEntity::updateConnectivity);
+        withBlockEntityDo(level, pos, TypedItemVaultBlockEntity::updateConnectivity);
     }
 
     @Override
@@ -88,11 +92,11 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
         if (!state.hasBlockEntity() || (state.getBlock() == newState.getBlock() && newState.hasBlockEntity())) {
             return;
         }
-        SturdyVaultBlockEntity vault = getBlockEntity(level, pos);
+        TypedItemVaultBlockEntity vault = getBlockEntity(level, pos);
         IBE.onRemove(state, level, pos, newState);
         if (vault != null && !level.isClientSide()) {
             // The rest of the structure keeps what it can hold; only the overflow drops here.
-            SturdyVaultBlockEntity.dissolveStructure(level, vault, pos, () -> {
+            TypedItemVaultBlockEntity.dissolveStructure(level, vault, pos, () -> {
             });
         }
     }
@@ -109,8 +113,8 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
             return InteractionResult.SUCCESS;
         }
         // The turned block leaves its structure; the contents go back into whatever re-forms around it.
-        if (level.getBlockEntity(pos) instanceof SturdyVaultBlockEntity vault) {
-            SturdyVaultBlockEntity.dissolveStructure(level, vault, pos, () -> {
+        if (level.getBlockEntity(pos) instanceof TypedItemVaultBlockEntity vault) {
+            TypedItemVaultBlockEntity.dissolveStructure(level, vault, pos, () -> {
                 vault.removeController(true);
                 level.setBlock(pos, updateAfterWrenched(rotated, context), Block.UPDATE_ALL);
             });
@@ -122,7 +126,7 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
     }
 
     public static boolean isVault(BlockState state) {
-        return state.is(ModBlocks.STURDY_VAULT.get());
+        return state.getBlock() instanceof TypedItemVaultBlock;
     }
 
     @Nullable
@@ -156,7 +160,7 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
 
     @Override
     protected int getAnalogOutputSignal(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof SturdyVaultBlockEntity vault ? vault.getComparatorSignal() : 0;
+        return level.getBlockEntity(pos) instanceof TypedItemVaultBlockEntity vault ? vault.getComparatorSignal() : 0;
     }
 
     @Override
@@ -172,12 +176,12 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
     }
 
     @Override
-    public Class<SturdyVaultBlockEntity> getBlockEntityClass() {
-        return SturdyVaultBlockEntity.class;
+    public Class<TypedItemVaultBlockEntity> getBlockEntityClass() {
+        return TypedItemVaultBlockEntity.class;
     }
 
     @Override
-    public BlockEntityType<? extends SturdyVaultBlockEntity> getBlockEntityType() {
-        return ModBlockEntityTypes.STURDY_VAULT.get();
+    public BlockEntityType<? extends TypedItemVaultBlockEntity> getBlockEntityType() {
+        return blockEntityType.get();
     }
 }

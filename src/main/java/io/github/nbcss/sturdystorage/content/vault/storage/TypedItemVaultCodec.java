@@ -11,7 +11,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
 
 
-public final class SturdyStorageCodec {
+public final class TypedItemVaultCodec {
 
     public static final Codec<ItemStack> OVERSIZED_STACK = RecordCodecBuilder.create(instance -> instance.group(
             ItemStack.ITEM_NON_AIR_CODEC.fieldOf("id").forGetter(ItemStack::getItemHolder),
@@ -20,7 +20,7 @@ public final class SturdyStorageCodec {
                     .forGetter(ItemStack::getComponentsPatch)
     ).apply(instance, ItemStack::new));
 
-    private SturdyStorageCodec() {
+    private TypedItemVaultCodec() {
     }
 
     public static Tag encode(ItemStack stack, HolderLookup.Provider registries) {

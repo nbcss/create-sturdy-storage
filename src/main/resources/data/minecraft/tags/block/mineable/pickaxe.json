@@ -1,5 +1,8 @@
 {
   "values": [
+    "createsturdystorage:reinforced_vault",
+    "createsturdystorage:shiny_vault",
+    "createsturdystorage:brass_vault",
     "createsturdystorage:sturdy_vault"
   ]
 }

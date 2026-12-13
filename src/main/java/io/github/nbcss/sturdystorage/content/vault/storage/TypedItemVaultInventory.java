@@ -1,24 +1,26 @@
 package io.github.nbcss.sturdystorage.content.vault.storage;
 
+import io.github.nbcss.sturdystorage.api.TypedItemStorage;
 import com.simibubi.create.foundation.blockEntity.behaviour.inventory.VersionedInventoryWrapper;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code IItemHandler} view of a SturdyStorage
+ * {@code IItemHandler} view of a TypedItemVault
  */
-public class SturdyVaultInventory extends VersionedInventoryWrapper {
+public class TypedItemVaultInventory extends VersionedInventoryWrapper implements TypedItemStorage.Provider {
 
-    private final SturdyStorage storage;
+    private final TypedItemVault storage;
 
-    public SturdyVaultInventory(SturdyStorage storage) {
+    public TypedItemVaultInventory(TypedItemVault storage) {
         // The wrapped handler is never used: every method below goes to the storage.
         super(new ItemStackHandler(0));
         this.storage = storage;
     }
 
-    public SturdyStorage getStorage() {
+    @Override
+    public TypedItemStorage getTypedItemStorage() {
         return storage;
     }
 

@@ -1,5 +1,6 @@
 package io.github.nbcss.sturdystorage.content.vault.storage;
 
+import io.github.nbcss.sturdystorage.api.TypedItemStorage;
 import io.github.nbcss.sturdystorage.CreateSturdyStorage;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.ints.IntRBTreeSet;
@@ -17,7 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 
 
-public final class SturdyStorage {
+public final class TypedItemVault implements TypedItemStorage {
 
     private static final Hash.Strategy<ItemStack> ITEM_TYPE = new Hash.Strategy<>() {
         @Override
@@ -47,7 +48,7 @@ public final class SturdyStorage {
     };
 
     /** Starts with no capacity; the owner sets it with {@link #setCapacity}. */
-    public SturdyStorage() {
+    public TypedItemVault() {
     }
 
     // ---- capacity and state ----
@@ -70,18 +71,22 @@ public final class SturdyStorage {
         return valid;
     }
 
+    @Override
     public int typeCount() {
         return byType.size();
     }
 
+    @Override
     public long typeCapacity() {
         return typeCapacity;
     }
 
+    @Override
     public long usedUnits() {
         return usedUnits;
     }
 
+    @Override
     public long unitCapacity() {
         return unitCapacity;
     }
@@ -98,17 +103,7 @@ public final class SturdyStorage {
         return slotCount;
     }
 
-    public int comparatorSignal() {
-        double fill = fillFraction(byType.size(), usedUnits);
-        return fill <= 0 ? 0 : (int) Math.floor(fill * 14) + 1;
-    }
-
-    /** How full the given amounts would make this storage (0–1): the fuller of the type and unit limits. */
-    public double fillFraction(long types, long units) {
-        return Math.max(fraction(types, typeCapacity), fraction(units, unitCapacity));
-    }
-
-    /** Visits every stored type with its stack (shared: read only) and the units it takes up. */
+    @Override
     public void forEachType(TypeVisitor visitor) {
         for (int i = 0; i < slotCount; i++) {
             Entry entry = slots[i];
@@ -116,18 +111,6 @@ public final class SturdyStorage {
                 visitor.visit(entry.stack, (long) entry.stack.getCount() * entry.unitsPerItem);
             }
         }
-    }
-
-    @FunctionalInterface
-    public interface TypeVisitor {
-        void visit(ItemStack stack, long units);
-    }
-
-    private static double fraction(long used, long capacity) {
-        if (used <= 0) {
-            return 0;
-        }
-        return capacity <= 0 ? 1 : Math.min(1, (double) used / capacity);
     }
 
     public static int unitsPerItem(ItemStack stack) {
@@ -240,6 +223,7 @@ public final class SturdyStorage {
     /**
      * Inserts all stacks or none of them (used for unpacking packages). The stacks are not modified.
      */
+    @Override
     public boolean insertAll(List<ItemStack> stacks, boolean simulate) {
         if (!valid) {
             return false;
@@ -318,7 +302,7 @@ public final class SturdyStorage {
         ListTag list = new ListTag();
         for (int i = 0; i < slotCount; i++) {
             if (slots[i] != null) {
-                list.add(SturdyStorageCodec.encode(slots[i].stack, registries));
+                list.add(TypedItemVaultCodec.encode(slots[i].stack, registries));
             }
         }
         return list;
@@ -332,9 +316,9 @@ public final class SturdyStorage {
         holes.clear();
         usedUnits = 0;
         for (Tag tag : list) {
-            ItemStack stack = SturdyStorageCodec.decode(tag, registries);
+            ItemStack stack = TypedItemVaultCodec.decode(tag, registries);
             if (stack.isEmpty()) {
-                CreateSturdyStorage.LOGGER.warn("Dropping unreadable Sturdy Vault entry: {}", tag);
+                CreateSturdyStorage.LOGGER.warn("Dropping unreadable vault entry: {}", tag);
                 continue;
             }
             addUncappedSilently(stack);

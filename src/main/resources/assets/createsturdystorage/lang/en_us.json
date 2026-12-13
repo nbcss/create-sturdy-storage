@@ -1,6 +1,9 @@
 {
-  "block.createsturdystorage.sturdy_vault": "Sturdy Vault",
-  "createsturdystorage.threshold_switch.measure": "Vault Measure",
+  "block.createsturdystorage.reinforced_vault": "Reinforced Item Vault",
+  "block.createsturdystorage.shiny_vault": "Shiny Item Vault",
+  "block.createsturdystorage.brass_vault": "Brass Item Vault",
+  "block.createsturdystorage.sturdy_vault": "Sturdy Item Vault",
+  "createsturdystorage.threshold_switch.measure": "Storage Measure",
   "createsturdystorage.threshold_switch.mode.type": "Item Types",
   "createsturdystorage.threshold_switch.mode.unit": "Units",
   "createsturdystorage.threshold_switch.mode.stack_unit": "Stacks of Units",

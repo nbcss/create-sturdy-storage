@@ -13,15 +13,15 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 
-public record SetVaultThresholdModePayload(BlockPos pos, VaultThresholdMode mode) implements CustomPacketPayload {
+public record SetStorageThresholdModePayload(BlockPos pos, StorageThresholdMode mode) implements CustomPacketPayload {
 
-    public static final Type<SetVaultThresholdModePayload> TYPE =
-            new Type<>(CreateSturdyStorage.id("set_vault_threshold_mode"));
+    public static final Type<SetStorageThresholdModePayload> TYPE =
+            new Type<>(CreateSturdyStorage.id("set_storage_threshold_mode"));
 
-    public static final StreamCodec<ByteBuf, SetVaultThresholdModePayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, SetVaultThresholdModePayload::pos,
-            VaultThresholdMode.STREAM_CODEC, SetVaultThresholdModePayload::mode,
-            SetVaultThresholdModePayload::new);
+    public static final StreamCodec<ByteBuf, SetStorageThresholdModePayload> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, SetStorageThresholdModePayload::pos,
+            StorageThresholdMode.STREAM_CODEC, SetStorageThresholdModePayload::mode,
+            SetStorageThresholdModePayload::new);
 
     private static final double MAX_DISTANCE = 20;
 
@@ -30,7 +30,7 @@ public record SetVaultThresholdModePayload(BlockPos pos, VaultThresholdMode mode
         return TYPE;
     }
 
-    public static void handle(SetVaultThresholdModePayload payload, IPayloadContext context) {
+    public static void handle(SetStorageThresholdModePayload payload, IPayloadContext context) {
         Player player = context.player();
         Level level = player.level();
         BlockPos pos = payload.pos();
@@ -38,8 +38,8 @@ public record SetVaultThresholdModePayload(BlockPos pos, VaultThresholdMode mode
             return;
         }
         if (level.getBlockEntity(pos) instanceof ThresholdSwitchBlockEntity thresholdSwitch
-                && thresholdSwitch instanceof VaultThresholdSwitch vaultSwitch) {
-            vaultSwitch.createsturdystorage$setVaultMode(payload.mode());
+                && thresholdSwitch instanceof StorageThresholdSwitch storageSwitch) {
+            storageSwitch.createsturdystorage$setStorageMode(payload.mode());
             thresholdSwitch.updateCurrentLevel();
             thresholdSwitch.notifyUpdate();
         }

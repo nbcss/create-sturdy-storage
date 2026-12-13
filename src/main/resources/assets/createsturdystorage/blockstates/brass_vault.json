@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x,large=false": { "model": "createsturdystorage:block/brass_vault", "y": 90 },
+    "axis=x,large=true": { "model": "createsturdystorage:block/brass_vault", "y": 90 },
+    "axis=y,large=false": { "model": "createsturdystorage:block/brass_vault_vertical" },
+    "axis=y,large=true": { "model": "createsturdystorage:block/brass_vault_vertical" },
+    "axis=z,large=false": { "model": "createsturdystorage:block/brass_vault" },
+    "axis=z,large=true": { "model": "createsturdystorage:block/brass_vault" }
+  }
+}

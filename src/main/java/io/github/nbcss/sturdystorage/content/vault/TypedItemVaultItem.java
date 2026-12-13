@@ -2,7 +2,6 @@ package io.github.nbcss.sturdystorage.content.vault;
 
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.equipment.symmetryWand.SymmetryWandItem;
-import io.github.nbcss.sturdystorage.registry.ModBlockEntityTypes;
 import net.createmod.catnip.math.VecHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,9 +23,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 
-public class SturdyVaultItem extends BlockItem {
+public class TypedItemVaultItem extends BlockItem {
 
-    public SturdyVaultItem(Block block, Properties properties) {
+    public TypedItemVaultItem(Block block, Properties properties) {
         super(block, properties);
     }
 
@@ -56,8 +55,8 @@ public class SturdyVaultItem extends BlockItem {
             tag.remove("Size");
             tag.remove("Controller");
             tag.remove("LastKnownPos");
-            tag.remove(SturdyVaultBlockEntity.TAG_ITEMS); // a picked-block copy must not duplicate the contents
-            BlockEntity.addEntityType(tag, ModBlockEntityTypes.STURDY_VAULT.get());
+            tag.remove(TypedItemVaultBlockEntity.TAG_ITEMS); // a picked-block copy must not duplicate the contents
+            BlockEntity.addEntityType(tag, ((TypedItemVaultBlock) getBlock()).getBlockEntityType());
             stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
         }
         return super.updateCustomBlockEntityTag(pos, level, player, stack, state);
@@ -73,13 +72,13 @@ public class SturdyVaultItem extends BlockItem {
         BlockPos pos = context.getClickedPos();
         BlockPos placedOnPos = pos.relative(face.getOpposite());
         BlockState placedOnState = level.getBlockState(placedOnPos);
-        Axis vaultAxis = SturdyVaultBlock.getVaultBlockAxis(placedOnState);
+        Axis vaultAxis = TypedItemVaultBlock.getVaultBlockAxis(placedOnState);
         if (vaultAxis == null || face.getAxis() != vaultAxis || SymmetryWandItem.presentInHotbar(player)) {
             return;
         }
 
-        SturdyVaultBlockEntity part = ConnectivityHandler.partAt(ModBlockEntityTypes.STURDY_VAULT.get(), level, placedOnPos);
-        SturdyVaultBlockEntity controller = part == null ? null : part.getControllerBE();
+        TypedItemVaultBlockEntity part = ConnectivityHandler.partAt(((TypedItemVaultBlock) getBlock()).getBlockEntityType(), level, placedOnPos);
+        TypedItemVaultBlockEntity controller = part == null ? null : part.getControllerBE();
         if (controller == null) {
             return;
         }
@@ -100,7 +99,7 @@ public class SturdyVaultItem extends BlockItem {
         for (int a = 0; a < width; a++) {
             for (int b = 0; b < width; b++) {
                 BlockState blockState = level.getBlockState(layerPos(startPos, vaultAxis, a, b));
-                if (SturdyVaultBlock.isVault(blockState)) {
+                if (blockState.is(getBlock())) {
                     continue;
                 }
                 if (!blockState.canBeReplaced()) {
@@ -116,12 +115,12 @@ public class SturdyVaultItem extends BlockItem {
         for (int a = 0; a < width; a++) {
             for (int b = 0; b < width; b++) {
                 BlockPos offsetPos = layerPos(startPos, vaultAxis, a, b);
-                if (SturdyVaultBlock.isVault(level.getBlockState(offsetPos))) {
+                if (level.getBlockState(offsetPos).is(getBlock())) {
                     continue;
                 }
-                player.getPersistentData().putBoolean(SturdyVaultBlock.SILENCE_SOUND_TAG, true);
+                player.getPersistentData().putBoolean(TypedItemVaultBlock.SILENCE_SOUND_TAG, true);
                 super.place(BlockPlaceContext.at(context, offsetPos, face));
-                player.getPersistentData().remove(SturdyVaultBlock.SILENCE_SOUND_TAG);
+                player.getPersistentData().remove(TypedItemVaultBlock.SILENCE_SOUND_TAG);
             }
         }
     }

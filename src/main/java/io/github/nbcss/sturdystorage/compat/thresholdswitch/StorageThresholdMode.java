@@ -1,6 +1,6 @@
 package io.github.nbcss.sturdystorage.compat.thresholdswitch;
 
-import io.github.nbcss.sturdystorage.content.vault.storage.SturdyStorage;
+import io.github.nbcss.sturdystorage.api.TypedItemStorage;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -13,9 +13,9 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * What a threshold switch measures when monitoring a Sturdy Vault.
+ * What a threshold switch measures when monitoring a {@link io.github.nbcss.sturdystorage.api.TypedItemStorage}.
  */
-public enum VaultThresholdMode {
+public enum StorageThresholdMode {
     /** Stored types, out of the type limit. */
     TYPE("type"),
     /** Units of weight, out of the unit limit. */
@@ -25,15 +25,15 @@ public enum VaultThresholdMode {
     /** The fuller of the type and unit fill levels, as 0–100. */
     CAPACITY_PERCENTAGE("capacity_percentage");
 
-    public static final VaultThresholdMode DEFAULT = UNIT;
-    public static final StreamCodec<ByteBuf, VaultThresholdMode> STREAM_CODEC =
-            ByteBufCodecs.VAR_INT.map(VaultThresholdMode::byId, VaultThresholdMode::ordinal);
+    public static final StorageThresholdMode DEFAULT = UNIT;
+    public static final StreamCodec<ByteBuf, StorageThresholdMode> STREAM_CODEC =
+            ByteBufCodecs.VAR_INT.map(StorageThresholdMode::byId, StorageThresholdMode::ordinal);
 
     private static final String LANG_PREFIX = "createsturdystorage.threshold_switch.";
 
     private final String name;
 
-    VaultThresholdMode(String name) {
+    StorageThresholdMode(String name) {
         this.name = name;
     }
 
@@ -41,13 +41,13 @@ public enum VaultThresholdMode {
         return name;
     }
 
-    public static VaultThresholdMode byId(int id) {
-        VaultThresholdMode[] values = values();
+    public static StorageThresholdMode byId(int id) {
+        StorageThresholdMode[] values = values();
         return id >= 0 && id < values.length ? values[id] : DEFAULT;
     }
 
-    public static VaultThresholdMode byName(String name) {
-        for (VaultThresholdMode mode : values()) {
+    public static StorageThresholdMode byName(String name) {
+        for (StorageThresholdMode mode : values()) {
             if (mode.name.equals(name)) {
                 return mode;
             }
@@ -76,8 +76,8 @@ public enum VaultThresholdMode {
         return Component.literal(value + (this == CAPACITY_PERCENTAGE ? "" : " ")).append(suffix());
     }
 
-    /** The switch's current level and maximum for a vault's storage, counting only types that pass the filter. */
-    public Levels measure(SturdyStorage storage, Predicate<ItemStack> filter, boolean filterIsEmpty) {
+    /** The switch's current level and maximum for a typed item storage, counting only types that pass the filter. */
+    public Levels measure(TypedItemStorage storage, Predicate<ItemStack> filter, boolean filterIsEmpty) {
         long types;
         long units;
         if (filterIsEmpty) {

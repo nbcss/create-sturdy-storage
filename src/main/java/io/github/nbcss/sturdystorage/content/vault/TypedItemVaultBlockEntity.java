@@ -1,5 +1,6 @@
 package io.github.nbcss.sturdystorage.content.vault;
 
+import io.github.nbcss.sturdystorage.api.TypedItemStorage;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.api.packager.InventoryIdentifier;
@@ -7,8 +8,8 @@ import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import io.github.nbcss.sturdystorage.CreateSturdyStorage;
-import io.github.nbcss.sturdystorage.content.vault.storage.SturdyStorage;
-import io.github.nbcss.sturdystorage.content.vault.storage.SturdyVaultInventory;
+import io.github.nbcss.sturdystorage.content.vault.storage.TypedItemVault;
+import io.github.nbcss.sturdystorage.content.vault.storage.TypedItemVaultInventory;
 import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.ChatFormatting;
@@ -39,8 +40,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
-public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer.Inventory, Clearable,
-        IHaveGoggleInformation {
+public class TypedItemVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer.Inventory, Clearable,
+        IHaveGoggleInformation, TypedItemStorage.Provider {
 
     public static final int MAX_WIDTH = 3;
 
@@ -62,9 +63,9 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     /** Controller only, server side: the structure's contents. Created on first use. */
     @Nullable
-    private SturdyStorage storage;
+    private TypedItemVault storage;
     @Nullable
-    private SturdyVaultInventory inventory;
+    private TypedItemVaultInventory inventory;
     /** {@link VaultCapacity#generation()} the limits were last computed for. */
     private int capacityGeneration = -1;
     private boolean comparatorDirty;
@@ -79,7 +80,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     private long clientUnits;
     private long clientUnitCapacity;
 
-    public SturdyVaultBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+    public TypedItemVaultBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
@@ -141,7 +142,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         if (level != null && level.isClientSide()) {
             return EmptyItemHandler.INSTANCE;
         }
-        SturdyVaultBlockEntity controllerBE = getLoadedServerController();
+        TypedItemVaultBlockEntity controllerBE = getLoadedServerController();
         if (controllerBE == null) {
             return null;
         }
@@ -151,23 +152,24 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     /** The structure's storage, looked up through the controller; null on the client or if it isn't loaded. */
     @Nullable
-    public SturdyStorage getStructureStorage() {
-        SturdyVaultBlockEntity controllerBE = getLoadedServerController();
+    @Override
+    public TypedItemVault getTypedItemStorage() {
+        TypedItemVaultBlockEntity controllerBE = getLoadedServerController();
         return controllerBE == null ? null : controllerBE.getOrCreateStorage();
     }
 
     @Nullable
-    private SturdyVaultBlockEntity getLoadedServerController() {
+    private TypedItemVaultBlockEntity getLoadedServerController() {
         if (level == null || level.isClientSide()) {
             return null;
         }
         return getControllerBE();
     }
 
-    private SturdyStorage getOrCreateStorage() {
+    private TypedItemVault getOrCreateStorage() {
         if (storage == null) {
-            storage = new SturdyStorage();
-            inventory = new SturdyVaultInventory(storage);
+            storage = new TypedItemVault();
+            inventory = new TypedItemVaultInventory(storage);
             storage.setChangeListener(this::onStorageChanged);
             updateCapacity();
         }
@@ -205,7 +207,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     /** The structure's comparator signal (0–15), read by every part. */
     public int getComparatorSignal() {
-        SturdyVaultBlockEntity controllerBE = getLoadedServerController();
+        TypedItemVaultBlockEntity controllerBE = getLoadedServerController();
         if (controllerBE == null || controllerBE.storage == null) {
             return 0;
         }
@@ -257,7 +259,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         if (contents.isEmpty()) {
             return;
         }
-        if (level.getBlockEntity(newController) instanceof SturdyVaultBlockEntity target) {
+        if (level.getBlockEntity(newController) instanceof TypedItemVaultBlockEntity target) {
             target.getOrCreateStorage().addAllUncapped(contents);
         } else {
             dropItems(level, worldPosition, contents);
@@ -294,7 +296,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     /** Identifies the whole structure, so packagers on different parts count as one inventory. */
     @Nullable
     public InventoryIdentifier getInventoryIdentifier() {
-        SturdyVaultBlockEntity controllerBE = getControllerBE();
+        TypedItemVaultBlockEntity controllerBE = getControllerBE();
         if (controllerBE == null) {
             return null;
         }
@@ -309,8 +311,8 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
      *
      * @param beforeReform runs after the split and before re-forming (e.g. to turn the wrenched block)
      */
-    static void dissolveStructure(Level level, SturdyVaultBlockEntity part, BlockPos dropPos, Runnable beforeReform) {
-        SturdyVaultBlockEntity controllerBE = part.getControllerBE();
+    static void dissolveStructure(Level level, TypedItemVaultBlockEntity part, BlockPos dropPos, Runnable beforeReform) {
+        TypedItemVaultBlockEntity controllerBE = part.getControllerBE();
         List<BlockPos> positions = controllerBE != null ? controllerBE.getPartPositions() : List.of(part.getBlockPos());
         List<ItemStack> contents = new ArrayList<>();
         if (controllerBE != null && controllerBE.storage != null) {
@@ -325,7 +327,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
         BlockEntityType<?> type = part.getType();
         for (BlockPos pos : positions) {
-            SturdyVaultBlockEntity remaining = ConnectivityHandler.partAt(type, level, pos);
+            TypedItemVaultBlockEntity remaining = ConnectivityHandler.partAt(type, level, pos);
             if (remaining != null && remaining.isController() && remaining.updateConnectivity) {
                 remaining.updateConnectivity();
             }
@@ -334,17 +336,17 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
             return;
         }
 
-        Set<SturdyVaultBlockEntity> targets = new LinkedHashSet<>();
+        Set<TypedItemVaultBlockEntity> targets = new LinkedHashSet<>();
         for (BlockPos pos : positions) {
-            SturdyVaultBlockEntity remaining = ConnectivityHandler.partAt(type, level, pos);
-            SturdyVaultBlockEntity target = remaining == null ? null : remaining.getControllerBE();
+            TypedItemVaultBlockEntity remaining = ConnectivityHandler.partAt(type, level, pos);
+            TypedItemVaultBlockEntity target = remaining == null ? null : remaining.getControllerBE();
             if (target != null && !target.isRemoved()) {
                 targets.add(target);
             }
         }
         List<ItemStack> overflow = new ArrayList<>();
         for (ItemStack stack : contents) {
-            for (SturdyVaultBlockEntity target : targets) {
+            for (TypedItemVaultBlockEntity target : targets) {
                 if (stack.isEmpty()) {
                     break;
                 }
@@ -380,7 +382,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     @Override
     @SuppressWarnings("unchecked")
-    public SturdyVaultBlockEntity getControllerBE() {
+    public TypedItemVaultBlockEntity getControllerBE() {
         if (isController()) {
             return this;
         }
@@ -388,7 +390,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
             return null;
         }
         BlockEntity be = level.getBlockEntity(controller);
-        return be instanceof SturdyVaultBlockEntity vault ? vault : null;
+        return be instanceof TypedItemVaultBlockEntity vault ? vault : null;
     }
 
     @Override
@@ -428,8 +430,8 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         updateCapacity();
 
         BlockState state = getBlockState();
-        if (SturdyVaultBlock.isVault(state)) {
-            level.setBlock(worldPosition, state.setValue(SturdyVaultBlock.LARGE, false), 22);
+        if (TypedItemVaultBlock.isVault(state)) {
+            level.setBlock(worldPosition, state.setValue(TypedItemVaultBlock.LARGE, false), 22);
         }
         invalidateCapabilities();
         setChanged();
@@ -444,8 +446,8 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     @Override
     public void notifyMultiUpdated() {
         BlockState state = getBlockState();
-        if (level != null && SturdyVaultBlock.isVault(state)) {
-            level.setBlock(worldPosition, state.setValue(SturdyVaultBlock.LARGE, width > 2), 6);
+        if (level != null && TypedItemVaultBlock.isVault(state)) {
+            level.setBlock(worldPosition, state.setValue(TypedItemVaultBlock.LARGE, width > 2), 6);
         }
         lastComparatorSignal = -1; // the structure's surface changed
         updateCapacity();
@@ -455,7 +457,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     @Override
     public Axis getMainConnectionAxis() {
-        Axis axis = SturdyVaultBlock.getVaultBlockAxis(getBlockState());
+        Axis axis = TypedItemVaultBlock.getVaultBlockAxis(getBlockState());
         return axis != null ? axis : Axis.Z;
     }
 
@@ -508,7 +510,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        SturdyVaultBlockEntity controllerBE = getControllerBE();
+        TypedItemVaultBlockEntity controllerBE = getControllerBE();
         if (controllerBE == null) {
             return false;
         }

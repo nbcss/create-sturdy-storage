@@ -4,7 +4,7 @@ import com.simibubi.create.AllSpriteShifts;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.foundation.block.connected.CTSpriteShiftEntry;
 import com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour;
-import io.github.nbcss.sturdystorage.content.vault.SturdyVaultBlock;
+import io.github.nbcss.sturdystorage.content.vault.TypedItemVaultBlock;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,15 +15,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 
-public class SturdyVaultCTBehaviour extends ConnectedTextureBehaviour.Base {
+public class TypedItemVaultCTBehaviour extends ConnectedTextureBehaviour.Base {
 
     @Override
     public @Nullable CTSpriteShiftEntry getShift(BlockState state, Direction direction, @Nullable TextureAtlasSprite sprite) {
-        Axis vaultAxis = SturdyVaultBlock.getVaultBlockAxis(state);
+        Axis vaultAxis = TypedItemVaultBlock.getVaultBlockAxis(state);
         if (vaultAxis == null) {
             return null;
         }
-        boolean small = !SturdyVaultBlock.isLarge(state);
+        boolean small = !TypedItemVaultBlock.isLarge(state);
         if (direction.getAxis() == vaultAxis) {
             return AllSpriteShifts.VAULT_FRONT.get(small);
         }
@@ -38,7 +38,7 @@ public class SturdyVaultCTBehaviour extends ConnectedTextureBehaviour.Base {
 
     @Override
     protected Direction getUpDirection(BlockAndTintGetter reader, BlockPos pos, BlockState state, Direction face) {
-        Axis vaultAxis = SturdyVaultBlock.getVaultBlockAxis(state);
+        Axis vaultAxis = TypedItemVaultBlock.getVaultBlockAxis(state);
         if (vaultAxis == Axis.Y) {
             // Vertical vault
             return super.getUpDirection(reader, pos, state, face);
@@ -55,7 +55,7 @@ public class SturdyVaultCTBehaviour extends ConnectedTextureBehaviour.Base {
 
     @Override
     protected Direction getRightDirection(BlockAndTintGetter reader, BlockPos pos, BlockState state, Direction face) {
-        Axis vaultAxis = SturdyVaultBlock.getVaultBlockAxis(state);
+        Axis vaultAxis = TypedItemVaultBlock.getVaultBlockAxis(state);
         if (vaultAxis == Axis.Y) {
             // Vertical vault
             return super.getRightDirection(reader, pos, state, face);

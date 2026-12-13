@@ -1,8 +1,20 @@
 {
   "values": {
-    "createsturdystorage:sturdy_vault": {
+    "createsturdystorage:reinforced_vault": {
       "types": 20,
       "units": 2560
+    },
+    "createsturdystorage:shiny_vault": {
+      "types": 20,
+      "units": 5120
+    },
+    "createsturdystorage:brass_vault": {
+      "types": 20,
+      "units": 10240
+    },
+    "createsturdystorage:sturdy_vault": {
+      "types": 20,
+      "units": 20480
     }
   }
 }
