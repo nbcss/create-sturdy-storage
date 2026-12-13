@@ -2,9 +2,12 @@ package io.github.nbcss.sturdystorage;
 
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.AllCreativeModeTabs;
+import com.simibubi.create.api.connectivity.ConnectivityHandler;
+import com.simibubi.create.api.contraption.BlockMovementChecks;
 import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.api.packager.unpacking.UnpackingHandler;
 import io.github.nbcss.sturdystorage.compat.thresholdswitch.SetVaultThresholdModePayload;
+import io.github.nbcss.sturdystorage.content.vault.SturdyVaultBlock;
 import io.github.nbcss.sturdystorage.content.vault.SturdyVaultBlockEntity;
 import io.github.nbcss.sturdystorage.content.vault.SturdyVaultUnpackingHandler;
 import io.github.nbcss.sturdystorage.content.vault.VaultCapacity;
@@ -57,6 +60,9 @@ public class CreateSturdyStorage {
                     level.getBlockEntity(face.getPos()) instanceof SturdyVaultBlockEntity vault
                             ? vault.getInventoryIdentifier()
                             : null);
+            BlockMovementChecks.registerAttachedCheck((state, level, pos, direction) -> SturdyVaultBlock.isVault(state)
+                    ? BlockMovementChecks.CheckResult.of(ConnectivityHandler.isConnected(level, pos, pos.relative(direction)))
+                    : BlockMovementChecks.CheckResult.PASS);
         });
     }
 
