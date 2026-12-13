@@ -19,9 +19,16 @@ public final class ModItems {
     public static final DeferredItem<TypedItemVaultItem> BRASS_VAULT = vault(ModBlocks.BRASS_VAULT);
     public static final DeferredItem<TypedItemVaultItem> STURDY_VAULT = vault(ModBlocks.STURDY_VAULT);
 
-    /** Every vault tier, lowest first. */
     public static final List<DeferredItem<TypedItemVaultItem>> VAULTS =
             List.of(REINFORCED_VAULT, SHINY_VAULT, BRASS_VAULT, STURDY_VAULT);
+
+    public static final DeferredItem<Item> REINFORCED_VAULT_UPGRADE = REGISTER.registerSimpleItem("reinforced_vault_upgrade");
+    public static final DeferredItem<Item> SHINY_VAULT_UPGRADE = REGISTER.registerSimpleItem("shiny_vault_upgrade");
+    public static final DeferredItem<Item> BRASS_VAULT_UPGRADE = REGISTER.registerSimpleItem("brass_vault_upgrade");
+    public static final DeferredItem<Item> STURDY_VAULT_UPGRADE = REGISTER.registerSimpleItem("sturdy_vault_upgrade");
+
+    public static final List<DeferredItem<Item>> VAULT_UPGRADES =
+            List.of(REINFORCED_VAULT_UPGRADE, SHINY_VAULT_UPGRADE, BRASS_VAULT_UPGRADE, STURDY_VAULT_UPGRADE);
 
     private static DeferredItem<TypedItemVaultItem> vault(DeferredBlock<TypedItemVaultBlock> block) {
         return REGISTER.register(block.getId().getPath(), () -> new TypedItemVaultItem(block.get(), new Item.Properties()));

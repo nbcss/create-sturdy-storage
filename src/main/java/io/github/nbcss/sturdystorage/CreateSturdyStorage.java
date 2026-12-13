@@ -71,6 +71,7 @@ public class CreateSturdyStorage {
     private static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey()) {
             ModItems.VAULTS.forEach(event::accept);
+            ModItems.VAULT_UPGRADES.forEach(event::accept);
         }
     }
 

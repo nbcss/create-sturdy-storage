@@ -1,0 +1,16 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    {
+      "item": "createsturdystorage:reinforced_vault"
+    },
+    {
+      "item": "createsturdystorage:shiny_vault_upgrade"
+    }
+  ],
+  "results": [
+    {
+      "id": "createsturdystorage:shiny_vault"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    {
+      "item": "createsturdystorage:brass_vault"
+    },
+    {
+      "item": "createsturdystorage:sturdy_vault_upgrade"
+    }
+  ],
+  "results": [
+    {
+      "id": "createsturdystorage:sturdy_vault"
+    }
+  ]
+}
