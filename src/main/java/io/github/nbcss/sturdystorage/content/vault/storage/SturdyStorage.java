@@ -98,6 +98,18 @@ public final class SturdyStorage {
         return slotCount;
     }
 
+    public int comparatorSignal() {
+        double fill = Math.max(fraction(byType.size(), typeCapacity), fraction(usedUnits, unitCapacity));
+        return fill <= 0 ? 0 : (int) Math.floor(fill * 14) + 1;
+    }
+
+    private static double fraction(long used, long capacity) {
+        if (used <= 0) {
+            return 0;
+        }
+        return capacity <= 0 ? 1 : Math.min(1, (double) used / capacity);
+    }
+
     public static int unitsPerItem(ItemStack stack) {
         return Math.ceilDiv(64, Math.max(1, stack.getMaxStackSize()));
     }

@@ -150,6 +150,16 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
     }
 
     @Override
+    protected boolean hasAnalogOutputSignal(@NotNull BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof SturdyVaultBlockEntity vault ? vault.getComparatorSignal() : 0;
+    }
+
+    @Override
     public @NotNull SoundType getSoundType(@NotNull BlockState state,
                                            @NotNull LevelReader level,
                                            @NotNull BlockPos pos,

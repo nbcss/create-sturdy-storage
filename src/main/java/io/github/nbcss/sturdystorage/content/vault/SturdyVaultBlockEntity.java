@@ -57,6 +57,9 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     private SturdyVaultInventory inventory;
     /** {@link VaultCapacity#generation()} the limits were last computed for. */
     private int capacityGeneration = -1;
+    private boolean comparatorDirty;
+    /** the signal neighbours were last told about; -1 forces the next update through. */
+    private int lastComparatorSignal = -1;
 
     public SturdyVaultBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -91,6 +94,12 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         }
         if (storage != null && capacityGeneration != VaultCapacity.generation()) {
             updateCapacity(); // the capacity data map was reloaded
+        }
+        if (comparatorDirty && level != null && !level.isClientSide()) {
+            comparatorDirty = false;
+            if (isController()) {
+                updateComparators();
+            }
         }
     }
 
@@ -139,6 +148,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     }
 
     private void onStorageChanged() {
+        comparatorDirty = true;
         if (inventory != null) {
             inventory.incrementVersion();
         }
@@ -151,12 +161,47 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     /** Recomputes the limits from the structure size and this block's {@link VaultCapacity} data map entry. */
     private void updateCapacity() {
         capacityGeneration = VaultCapacity.generation();
+        comparatorDirty = true;
         if (storage != null) {
             VaultCapacity perBlock = VaultCapacity.of(getBlockState());
             long blocks = getBlockCount();
             storage.setCapacity(blocks * perBlock.units(), blocks * perBlock.types());
             if (inventory != null) {
                 inventory.incrementVersion(); // slot limits changed
+            }
+        }
+    }
+
+    // ---- comparator ----
+
+    /** The structure's comparator signal (0–15), read by every part. */
+    public int getComparatorSignal() {
+        SturdyVaultBlockEntity controllerBE = getLoadedServerController();
+        if (controllerBE == null || controllerBE.storage == null) {
+            return 0;
+        }
+        return controllerBE.storage.comparatorSignal();
+    }
+
+    private void updateComparators() {
+        if (level == null) {
+            return;
+        }
+        int signal = getComparatorSignal();
+        if (signal == lastComparatorSignal) {
+            return;
+        }
+        lastComparatorSignal = signal;
+
+        List<BlockPos> parts = getPartPositions();
+        BoundingBox bounds = BoundingBox.fromCorners(parts.getFirst(), parts.getLast());
+        Block block = getBlockState().getBlock();
+        for (BlockPos pos : parts) {
+            boolean onSide = pos.getX() == bounds.minX() || pos.getX() == bounds.maxX()
+                    || pos.getZ() == bounds.minZ() || pos.getZ() == bounds.maxZ();
+            if (onSide) {
+                // Vanilla's comparator update: horizontal neighbours, and through a solid block one further.
+                level.updateNeighbourForOutputSignal(pos, block);
             }
         }
     }
@@ -350,6 +395,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         width = 1;
         length = 1;
         // A former controller keeps its contents, possibly overfull, until the structure re-forms.
+        lastComparatorSignal = -1; // its surface changed
         updateCapacity();
 
         BlockState state = getBlockState();
@@ -372,6 +418,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         if (level != null && SturdyVaultBlock.isVault(state)) {
             level.setBlock(worldPosition, state.setValue(SturdyVaultBlock.LARGE, width > 2), 6);
         }
+        lastComparatorSignal = -1; // the structure's surface changed
         updateCapacity();
         invalidateCapabilities();
         setChanged();
