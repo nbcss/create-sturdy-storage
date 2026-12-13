@@ -147,15 +147,12 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     @Override
     public Axis getMainConnectionAxis() {
-        return getMainAxisOf(this);
+        Axis axis = SturdyVaultBlock.getVaultBlockAxis(getBlockState());
+        return axis != null ? axis : Axis.Z;
     }
 
     @Override
     public int getMaxLength(Axis longAxis, int width) {
-        return longAxis == Axis.Y ? getMaxWidth() : getMaxLength(width);
-    }
-
-    public static int getMaxLength(int width) {
         return width * 3;
     }
 

@@ -39,6 +39,10 @@ public class SturdyVaultCTBehaviour extends ConnectedTextureBehaviour.Base {
     @Override
     protected Direction getUpDirection(BlockAndTintGetter reader, BlockPos pos, BlockState state, Direction face) {
         Axis vaultAxis = SturdyVaultBlock.getVaultBlockAxis(state);
+        if (vaultAxis == Axis.Y) {
+            // Vertical vault
+            return super.getUpDirection(reader, pos, state, face);
+        }
         boolean alongX = vaultAxis == Axis.X;
         if (face.getAxis().isVertical() && alongX) {
             return super.getUpDirection(reader, pos, state, face).getClockWise();
@@ -52,6 +56,10 @@ public class SturdyVaultCTBehaviour extends ConnectedTextureBehaviour.Base {
     @Override
     protected Direction getRightDirection(BlockAndTintGetter reader, BlockPos pos, BlockState state, Direction face) {
         Axis vaultAxis = SturdyVaultBlock.getVaultBlockAxis(state);
+        if (vaultAxis == Axis.Y) {
+            // Vertical vault
+            return super.getRightDirection(reader, pos, state, face);
+        }
         if (face.getAxis().isVertical() && vaultAxis == Axis.X) {
             return super.getRightDirection(reader, pos, state, face).getClockWise();
         }

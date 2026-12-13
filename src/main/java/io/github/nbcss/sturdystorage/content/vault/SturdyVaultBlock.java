@@ -33,7 +33,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVaultBlockEntity> {
 
-    public static final EnumProperty<Axis> HORIZONTAL_AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+    /** The structure's long axis; Y for a vertical (tower) vault. */
+    public static final EnumProperty<Axis> AXIS = BlockStateProperties.AXIS;
     public static final BooleanProperty LARGE = BooleanProperty.create("large");
 
     static final String SILENCE_SOUND_TAG = "SilenceSturdyVaultSound";
@@ -46,12 +47,12 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
 
     public SturdyVaultBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(HORIZONTAL_AXIS, Axis.Z).setValue(LARGE, false));
+        registerDefaultState(defaultBlockState().setValue(AXIS, Axis.Z).setValue(LARGE, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(HORIZONTAL_AXIS, LARGE);
+        builder.add(AXIS, LARGE);
         super.createBlockStateDefinition(builder);
     }
 
@@ -62,10 +63,11 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
                     .getBlockState(context.getClickedPos().relative(context.getClickedFace().getOpposite()));
             Axis preferredAxis = getVaultBlockAxis(placedOn);
             if (preferredAxis != null) {
-                return defaultBlockState().setValue(HORIZONTAL_AXIS, preferredAxis);
+                return defaultBlockState().setValue(AXIS, preferredAxis);
             }
         }
-        return defaultBlockState().setValue(HORIZONTAL_AXIS, context.getHorizontalDirection().getAxis());
+        // Otherwise the vault extends away from the player, vertically when looking steeply up or down.
+        return defaultBlockState().setValue(AXIS, context.getNearestLookingDirection().getAxis());
     }
 
     @Override
@@ -96,7 +98,7 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        if (context.getClickedFace().getAxis().isVertical()) {
+        if (getRotatedBlockState(state, context.getClickedFace()).getValue(AXIS) != state.getValue(AXIS)) {
             if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof SturdyVaultBlockEntity vault) {
                 ConnectivityHandler.splitMulti(vault);
                 vault.removeController(true);
@@ -112,7 +114,7 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
 
     @Nullable
     public static Axis getVaultBlockAxis(BlockState state) {
-        return isVault(state) ? state.getValue(HORIZONTAL_AXIS) : null;
+        return isVault(state) ? state.getValue(AXIS) : null;
     }
 
     public static boolean isLarge(BlockState state) {
@@ -121,8 +123,11 @@ public class SturdyVaultBlock extends Block implements IWrenchable, IBE<SturdyVa
 
     @Override
     protected @NotNull BlockState rotate(BlockState state, Rotation rotation) {
-        Axis axis = state.getValue(HORIZONTAL_AXIS);
-        return state.setValue(HORIZONTAL_AXIS,
+        Axis axis = state.getValue(AXIS);
+        if (axis == Axis.Y) {
+            return state;
+        }
+        return state.setValue(AXIS,
                 rotation.rotate(Direction.fromAxisAndDirection(axis, AxisDirection.POSITIVE)).getAxis());
     }
 

@@ -126,6 +126,10 @@ public class SturdyVaultItem extends BlockItem {
     }
 
     private static BlockPos layerPos(BlockPos start, Axis vaultAxis, int a, int b) {
-        return vaultAxis == Axis.X ? start.offset(0, a, b) : start.offset(a, b, 0);
+        return switch (vaultAxis) {
+            case X -> start.offset(0, a, b);
+            case Y -> start.offset(a, 0, b);
+            case Z -> start.offset(a, b, 0);
+        };
     }
 }
