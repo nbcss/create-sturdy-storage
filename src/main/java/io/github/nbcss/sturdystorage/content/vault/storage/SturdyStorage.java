@@ -19,9 +19,6 @@ import java.util.List;
 
 public final class SturdyStorage {
 
-    public static final int TYPES_PER_BLOCK = 20;
-    public static final int UNITS_PER_BLOCK = 64 * TYPES_PER_BLOCK * 2;
-
     private static final Hash.Strategy<ItemStack> ITEM_TYPE = new Hash.Strategy<>() {
         @Override
         public int hashCode(ItemStack stack) {
@@ -44,20 +41,21 @@ public final class SturdyStorage {
 
     private long usedUnits;
     private long unitCapacity;
-    private int typeCapacity;
+    private long typeCapacity;
     private boolean valid = true;
     private Runnable changeListener = () -> {
     };
 
-    public SturdyStorage(int blocks) {
-        setCapacity(blocks);
+    /** Starts with no capacity; the owner sets it with {@link #setCapacity}. */
+    public SturdyStorage() {
     }
 
     // ---- capacity and state ----
 
-    public void setCapacity(int blocks) {
-        unitCapacity = (long) blocks * UNITS_PER_BLOCK;
-        typeCapacity = blocks * TYPES_PER_BLOCK;
+    /** Sets the structure's limits. Lowering them below what is stored leaves the storage overfull. */
+    public void setCapacity(long units, long types) {
+        unitCapacity = Math.max(0, units);
+        typeCapacity = Math.max(0, types);
     }
 
     public void setChangeListener(Runnable listener) {
@@ -76,7 +74,7 @@ public final class SturdyStorage {
         return byType.size();
     }
 
-    public int typeCapacity() {
+    public long typeCapacity() {
         return typeCapacity;
     }
 

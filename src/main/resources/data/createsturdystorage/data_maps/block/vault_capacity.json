@@ -1,0 +1,8 @@
+{
+  "values": {
+    "createsturdystorage:sturdy_vault": {
+      "types": 20,
+      "units": 2560
+    }
+  }
+}

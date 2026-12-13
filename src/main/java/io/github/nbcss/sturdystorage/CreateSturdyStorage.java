@@ -6,6 +6,7 @@ import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.api.packager.unpacking.UnpackingHandler;
 import io.github.nbcss.sturdystorage.content.vault.SturdyVaultBlockEntity;
 import io.github.nbcss.sturdystorage.content.vault.SturdyVaultUnpackingHandler;
+import io.github.nbcss.sturdystorage.content.vault.VaultCapacity;
 import io.github.nbcss.sturdystorage.registry.ModBlockEntityTypes;
 import io.github.nbcss.sturdystorage.registry.ModBlocks;
 import io.github.nbcss.sturdystorage.registry.ModItems;
@@ -15,6 +16,8 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
@@ -33,6 +36,8 @@ public class CreateSturdyStorage {
         modEventBus.addListener(CreateSturdyStorage::addCreativeTabContents);
         modEventBus.addListener(CreateSturdyStorage::registerCapabilities);
         modEventBus.addListener(CreateSturdyStorage::commonSetup);
+        modEventBus.addListener(RegisterDataMapTypesEvent.class, event -> event.register(VaultCapacity.DATA_MAP));
+        NeoForge.EVENT_BUS.addListener(VaultCapacity::onDataMapsUpdated);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {

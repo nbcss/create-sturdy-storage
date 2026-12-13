@@ -55,6 +55,8 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     private SturdyStorage storage;
     @Nullable
     private SturdyVaultInventory inventory;
+    /** {@link VaultCapacity#generation()} the limits were last computed for. */
+    private int capacityGeneration = -1;
 
     public SturdyVaultBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -86,6 +88,9 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         }
         if (updateConnectivity) {
             updateConnectivity();
+        }
+        if (storage != null && capacityGeneration != VaultCapacity.generation()) {
+            updateCapacity(); // the capacity data map was reloaded
         }
     }
 
@@ -125,9 +130,10 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     private SturdyStorage getOrCreateStorage() {
         if (storage == null) {
-            storage = new SturdyStorage(getBlockCount());
+            storage = new SturdyStorage();
             inventory = new SturdyVaultInventory(storage);
             storage.setChangeListener(this::onStorageChanged);
+            updateCapacity();
         }
         return storage;
     }
@@ -142,9 +148,13 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         }
     }
 
+    /** Recomputes the limits from the structure size and this block's {@link VaultCapacity} data map entry. */
     private void updateCapacity() {
+        capacityGeneration = VaultCapacity.generation();
         if (storage != null) {
-            storage.setCapacity(getBlockCount());
+            VaultCapacity perBlock = VaultCapacity.of(getBlockState());
+            long blocks = getBlockCount();
+            storage.setCapacity(blocks * perBlock.units(), blocks * perBlock.types());
             if (inventory != null) {
                 inventory.incrementVersion(); // slot limits changed
             }
