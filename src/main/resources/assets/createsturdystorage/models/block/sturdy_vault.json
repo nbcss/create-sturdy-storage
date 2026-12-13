@@ -1,23 +1,23 @@
 {
   "parent": "block/block",
   "textures": {
-    "bottom": "create:block/vault/vault_bottom_small",
-    "front": "create:block/vault/vault_front_small",
-    "side": "create:block/vault/vault_side_small",
-    "top": "create:block/vault/vault_top_small",
-    "particle": "create:block/vault/vault_top_small"
+    "bottom": "createsturdystorage:block/vault/sturdy_vault_bottom_small",
+    "front": "createsturdystorage:block/vault/sturdy_vault_front_small",
+    "side": "createsturdystorage:block/vault/sturdy_vault_side_small",
+    "top": "createsturdystorage:block/vault/sturdy_vault_top_small",
+    "particle": "createsturdystorage:block/vault/sturdy_vault_top_small"
   },
   "elements": [
     {
       "from": [0, 0, 0],
       "to": [16, 16, 16],
       "faces": {
-        "north": { "uv": [0, 0, 16, 16], "texture": "#front", "tintindex": 0 },
-        "east": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#side", "tintindex": 0 },
-        "south": { "uv": [0, 0, 16, 16], "texture": "#front", "tintindex": 0 },
-        "west": { "uv": [0, 16, 16, 0], "rotation": 90, "texture": "#side", "tintindex": 0 },
-        "up": { "uv": [0, 0, 16, 16], "texture": "#top", "tintindex": 0 },
-        "down": { "uv": [0, 0, 16, 16], "texture": "#bottom", "tintindex": 0 }
+        "north": { "uv": [0, 0, 16, 16], "texture": "#front" },
+        "east": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#side" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#front" },
+        "west": { "uv": [0, 16, 16, 0], "rotation": 90, "texture": "#side" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#bottom" }
       }
     }
   ],
