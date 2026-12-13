@@ -1,19 +1,24 @@
 package io.github.nbcss.sturdystorage.content.vault;
 
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import io.github.nbcss.sturdystorage.CreateSturdyStorage;
 import io.github.nbcss.sturdystorage.content.vault.storage.SturdyStorage;
 import io.github.nbcss.sturdystorage.content.vault.storage.SturdyVaultInventory;
+import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.nbt.NBTHelper;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -30,10 +35,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
-public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer.Inventory, Clearable {
+public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBlockEntityContainer.Inventory, Clearable,
+        IHaveGoggleInformation {
 
     public static final int MAX_WIDTH = 3;
 
@@ -43,6 +50,9 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     private static final String TAG_WIDTH = "Size";
     private static final String TAG_LENGTH = "Length";
     static final String TAG_ITEMS = "Items";
+    private static final String TAG_SUMMARY = "Summary";
+    /** Minimum ticks between two syncs of the storage summary to clients. */
+    private static final int SYNC_RATE = 10;
 
     protected BlockPos controller;
     protected BlockPos lastKnownPos;
@@ -60,6 +70,14 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     private boolean comparatorDirty;
     /** the signal neighbours were last told about; -1 forces the next update through. */
     private int lastComparatorSignal = -1;
+    /** Server side: the summary clients see for the goggles is out of date. */
+    private boolean summaryDirty;
+    private int syncCooldown;
+    /** Controller only, client side: the summary last synced, for the goggle tooltip. */
+    private long clientTypes;
+    private long clientTypeCapacity;
+    private long clientUnits;
+    private long clientUnitCapacity;
 
     public SturdyVaultBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -99,6 +117,15 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
             comparatorDirty = false;
             if (isController()) {
                 updateComparators();
+            }
+        }
+        if (level != null && !level.isClientSide() && isController()) {
+            if (syncCooldown > 0) {
+                syncCooldown--;
+            } else if (summaryDirty) {
+                summaryDirty = false;
+                syncCooldown = SYNC_RATE;
+                sendData();
             }
         }
     }
@@ -149,6 +176,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     private void onStorageChanged() {
         comparatorDirty = true;
+        summaryDirty = true;
         if (inventory != null) {
             inventory.incrementVersion();
         }
@@ -162,6 +190,7 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
     private void updateCapacity() {
         capacityGeneration = VaultCapacity.generation();
         comparatorDirty = true;
+        summaryDirty = true;
         if (storage != null) {
             VaultCapacity perBlock = VaultCapacity.of(getBlockState());
             long blocks = getBlockCount();
@@ -465,6 +494,49 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         return true;
     }
 
+    // ---- goggles ----
+
+    /** Types used, type limit, units used, unit limit. */
+    private long[] storageSummary() {
+        if (storage != null) {
+            return new long[]{storage.typeCount(), storage.typeCapacity(), storage.usedUnits(), storage.unitCapacity()};
+        }
+        VaultCapacity perBlock = VaultCapacity.of(getBlockState());
+        long blocks = getBlockCount();
+        return new long[]{0, blocks * perBlock.types(), 0, blocks * perBlock.units()};
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        SturdyVaultBlockEntity controllerBE = getControllerBE();
+        if (controllerBE == null) {
+            return false;
+        }
+        new LangBuilder(CreateSturdyStorage.MODID).translate("gui.goggles.storage_info").forGoggles(tooltip);
+        new LangBuilder(CreateSturdyStorage.MODID).translate("gui.goggles.type_capacity")
+                .style(ChatFormatting.GRAY).forGoggles(tooltip);
+        usageLine(controllerBE.clientTypes, controllerBE.clientTypeCapacity).forGoggles(tooltip, 1);
+        new LangBuilder(CreateSturdyStorage.MODID).translate("gui.goggles.unit_capacity")
+                .style(ChatFormatting.GRAY).forGoggles(tooltip);
+        usageLine(controllerBE.clientUnits, controllerBE.clientUnitCapacity).forGoggles(tooltip, 1);
+        return true;
+    }
+
+    private static LangBuilder usageLine(long used, long capacity) {
+        int percent = capacity > 0 ? (int) Math.min(100, used * 100 / capacity) : (used > 0 ? 100 : 0);
+        ChatFormatting color = percent <= 50 ? ChatFormatting.GREEN
+                : percent <= 70 ? ChatFormatting.YELLOW
+                : percent <= 90 ? ChatFormatting.GOLD
+                : ChatFormatting.RED;
+        String usedLabel = String.format(Locale.ROOT, "%,d", used);
+        String capacityLabel = String.format(Locale.ROOT, "%,d", capacity);
+        String percentLabel = String.format(Locale.ROOT, " (%d%%)", percent);
+        return new LangBuilder(CreateSturdyStorage.MODID).text(color, usedLabel)
+                .text(11184810, " / ")
+                .text(5592405, capacityLabel)
+                .text(color, percentLabel);
+    }
+
     // ---- NBT ----
 
     @Override
@@ -483,6 +555,15 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
         }
 
         if (clientPacket) {
+            if (isController() && tag.contains(TAG_SUMMARY, Tag.TAG_LONG_ARRAY)) {
+                long[] summary = tag.getLongArray(TAG_SUMMARY);
+                if (summary.length == 4) {
+                    clientTypes = summary[0];
+                    clientTypeCapacity = summary[1];
+                    clientUnits = summary[2];
+                    clientUnitCapacity = summary[3];
+                }
+            }
             if (level != null && (!Objects.equals(controllerBefore, controller) ||
                     prevWidth != width || prevLength != length)) {
                 level.setBlocksDirty(getBlockPos(), Blocks.AIR.defaultBlockState(), getBlockState());
@@ -510,6 +591,10 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
             tag.putInt(TAG_LENGTH, length);
         } else {
             tag.put(TAG_CONTROLLER, NbtUtils.writeBlockPos(controller));
+        }
+        // Clients only get the fill summary, for the goggles.
+        if (clientPacket && isController()) {
+            tag.putLongArray(TAG_SUMMARY, storageSummary());
         }
         // Contents are saved by the controller only and never sent to the client.
         if (!clientPacket && isController() && storage != null && !storage.isEmpty()) {

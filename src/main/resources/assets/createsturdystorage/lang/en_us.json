@@ -8,5 +8,8 @@
   "createsturdystorage.threshold_switch.suffix.type": "Types",
   "createsturdystorage.threshold_switch.suffix.unit": "Units",
   "createsturdystorage.threshold_switch.suffix.stack_unit": "Stacks",
-  "createsturdystorage.threshold_switch.suffix.capacity_percentage": "%"
+  "createsturdystorage.threshold_switch.suffix.capacity_percentage": "%",
+  "createsturdystorage.gui.goggles.storage_info": "Storage Information:",
+  "createsturdystorage.gui.goggles.type_capacity": "Type Capacity",
+  "createsturdystorage.gui.goggles.unit_capacity": "Unit Capacity"
 }
