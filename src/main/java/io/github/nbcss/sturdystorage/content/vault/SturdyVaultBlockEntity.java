@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -90,9 +91,15 @@ public class SturdyVaultBlockEntity extends SmartBlockEntity implements IMultiBl
 
     // ---- storage ----
 
-    /** The structure's item handler, exposed through the capability on every part; null on the client. */
+    /**
+     * The structure's item handler, exposed through the capability on every part. Empty on the client; null if the
+     * controller isn't loaded.
+     */
     @Nullable
     public IItemHandler getItemHandler() {
+        if (level != null && level.isClientSide()) {
+            return EmptyItemHandler.INSTANCE;
+        }
         SturdyVaultBlockEntity controllerBE = getLoadedServerController();
         if (controllerBE == null) {
             return null;
